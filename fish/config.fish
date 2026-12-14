@@ -1,30 +1,35 @@
-set -x EDITOR nvim
-set -x GTK_IM_MODULE fcitx
-set -x QT_IM_MODULE fcitx
-set -x XMODIFIERS "@im=fcitx"
+# Environment
+set -gx EDITOR nvim
 
-fish_add_path "$HOME/.local/bin"
-fish_add_path "$HOME/.cargo/bin"
-fish_add_path "$HOME/go/bin"
+# PATH
+fish_add_path -g "$HOME/.local/bin"
+fish_add_path -g "$HOME/.cargo/bin"
+fish_add_path -g "$HOME/go/bin"
 
+status is-interactive; or return 0
+
+# Aliases
 alias nv=nvim
-alias cat=bat
-alias ls=eza
-alias ll="eza -lgH"
 
-alias run-codex="HTTP_PROXY=http://127.0.0.1:10808 HTTPS_PROXY=http://127.0.0.1:10808 codex"
-alias run-claude="HTTP_PROXY=http://127.0.0.1:10808 HTTPS_PROXY=http://127.0.0.1:10808 claude"
-
-function is_ubuntu
-  test -r /etc/os-release; or return 1
-  set -l os_id (sh -c '. /etc/os-release && printf "%s" "$ID"')
-  test "$os_id" = ubuntu
+# Ubuntu's /usr/sbin/bat is the Bacula console.
+if command -q batcat
+    alias cat=batcat
+else if command -q bat; and not contains -- (command -s bat) /usr/sbin/bat /sbin/bat
+    alias cat=bat
 end
 
-if is_ubuntu
-  alias cat=batcat
+if command -q eza
+    alias ls=eza
+    alias ll="eza -lgH"
 end
 
-starship init fish | source
-zoxide init fish | source
-atuin init fish | source
+# Proxy
+set -l proxy_url http://127.0.0.1:10808
+alias run-codex="HTTP_PROXY=$proxy_url HTTPS_PROXY=$proxy_url codex"
+alias run-claude="HTTP_PROXY=$proxy_url HTTPS_PROXY=$proxy_url claude"
+alias run-agy="HTTP_PROXY=$proxy_url HTTPS_PROXY=$proxy_url agy"
+
+# Shell integrations
+command -q starship; and starship init fish | source
+command -q zoxide; and zoxide init fish | source
+command -q atuin; and atuin init fish | source
