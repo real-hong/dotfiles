@@ -48,9 +48,10 @@ My development environment, with [configuration files](#configuration-files) and
 
 | Task | Tools |
 | --- | --- |
-| File management | [Yazi](https://github.com/sxyazi/yazi) |
+| File management (`ranger`) | [Yazi](https://github.com/sxyazi/yazi) |
 | Directory listing (`ls`) | [eza](https://github.com/eza-community/eza) |
 | File viewing (`cat`) | [bat](https://github.com/sharkdp/bat) |
+| Terminal pager (`less`) | [ov](https://github.com/noborus/ov) |
 | File search (`find`) | [fd](https://github.com/sharkdp/fd) |
 | Text search (`grep`) | [ripgrep](https://github.com/BurntSushi/ripgrep) |
 | Fuzzy matching | [fzf](https://github.com/junegunn/fzf) |
