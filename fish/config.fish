@@ -11,7 +11,6 @@ alias nv=nvim
 alias cat=bat
 alias ls=eza
 alias ll="eza -lgH"
-alias grep="grep -E --color=auto"
 
 alias run-codex="HTTP_PROXY=http://127.0.0.1:10808 HTTPS_PROXY=http://127.0.0.1:10808 codex"
 alias run-claude="HTTP_PROXY=http://127.0.0.1:10808 HTTPS_PROXY=http://127.0.0.1:10808 claude"
