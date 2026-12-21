@@ -80,6 +80,21 @@ return {
         preset = 'enter',
         ['<Tab>'] = { 'select_next', 'snippet_forward', 'fallback' },
         ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
+        -- consume <C-b>/<C-f> at scroll bounds when docs are open so <C-b> does not fall back to blink.pairs wrap
+        ['<C-b>'] = {
+          'scroll_documentation_up',
+          function(cmp)
+            return cmp.is_documentation_visible()
+          end,
+          'fallback',
+        },
+        ['<C-f>'] = {
+          'scroll_documentation_down',
+          function(cmp)
+            return cmp.is_documentation_visible()
+          end,
+          'fallback',
+        },
       },
 
       completion = {

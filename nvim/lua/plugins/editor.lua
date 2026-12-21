@@ -43,14 +43,6 @@ return {
                 git_status_hl = false,
               },
             },
-            icons = {
-              files = {
-                enabled = true,
-                dir = '▸ ',
-                dir_open = '▾ ',
-                file = '  ',
-              },
-            },
           },
         },
       },
@@ -208,8 +200,15 @@ return {
   },
 
   {
-    'windwp/nvim-autopairs',
-    event = 'InsertEnter',
+    'saghen/blink.pairs',
+    dependencies = {
+      'saghen/blink.lib',
+    },
+    build = function()
+      require('blink.pairs').build():pwait(60000)
+    end,
+    ---@module 'blink.pairs'
+    ---@type blink.pairs.Config
     opts = {},
   },
 
@@ -218,7 +217,7 @@ return {
     ft = { 'markdown' },
     dependencies = {
       'nvim-treesitter/nvim-treesitter',
-      'nvim-tree/nvim-web-devicons',
+      'nvim-mini/mini.icons',
     },
     opts = {
       -- needs utftex / latex2text, which are not installed

@@ -24,12 +24,12 @@ This is my Neovim configurations
 * Fuzzy Finder and File Explorer: [snacks.nvim](https://github.com/folke/snacks.nvim)
 * Bars and Lines:
   * Statusline: [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim)
-  * Tabline: [bufferline.nvim](https://github.com/akinsho/bufferline.nvim)
-* Icon: [nvim-web-devicons](https://github.com/nvim-tree/nvim-web-devicons)
+  * Tabline: [mini.tabline](https://github.com/nvim-mini/mini.tabline)
+* Icon: [mini.icons](https://github.com/nvim-mini/mini.icons)
 * Git: [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim)
 * Motion: [flash.nvim](https://github.com/folke/flash.nvim)
 * Editing Support:
-  * nvim-autopairs: [nvim-autopairs](https://github.com/windwp/nvim-autopairs)
+  * blink.pairs: [blink.pairs](https://github.com/saghen/blink.pairs)
   * render-markdown.nvim: [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim)
 * Formatting:
   * Format Runner: [conform.nvim](https://github.com/stevearc/conform.nvim)

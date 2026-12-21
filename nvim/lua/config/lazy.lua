@@ -35,4 +35,10 @@ require('lazy').setup({
   rocks = { enabled = false },
   -- automatically check for plugin updates
   checker = { enabled = true },
+  performance = {
+    rtp = {
+      -- blink.pairs provides matchparen highlighting
+      disabled_plugins = { 'matchparen' },
+    },
+  },
 })

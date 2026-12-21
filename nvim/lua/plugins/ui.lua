@@ -1,3 +1,27 @@
+local tabline_ordinals
+
+local function tabline_format(buf_id, label)
+  if not tabline_ordinals then
+    tabline_ordinals = {}
+    local idx = 0
+    for _, id in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.bo[id].buflisted then
+        idx = idx + 1
+        tabline_ordinals[id] = idx
+      end
+    end
+    vim.schedule(function()
+      tabline_ordinals = nil
+    end)
+  end
+  local idx = tabline_ordinals[buf_id]
+  if not idx then
+    tabline_ordinals = nil
+    return tabline_format(buf_id, label)
+  end
+  return string.format(' %d %s ', idx, label)
+end
+
 return {
   {
     'nvim-lualine/lualine.nvim',
@@ -20,47 +44,48 @@ return {
   },
 
   {
-    'akinsho/bufferline.nvim',
-    version = '*',
+    'nvim-mini/mini.tabline',
+    init = function()
+      vim.api.nvim_create_autocmd({ 'BufAdd', 'BufDelete', 'BufWipeout', 'OptionSet' }, {
+        group = vim.api.nvim_create_augroup('mini_tabline_ordinals', { clear = true }),
+        callback = function(ev)
+          if ev.event ~= 'OptionSet' or ev.match == 'buflisted' then
+            tabline_ordinals = nil
+          end
+        end,
+      })
+    end,
     opts = {
-      options = {
-        numbers = 'ordinal',
-        -- Snacks.bufdelete asks before dropping unsaved changes and keeps the window layout
-        close_command = function(bufnr)
-          Snacks.bufdelete(bufnr)
-        end,
-        right_mouse_command = function(bufnr)
-          Snacks.bufdelete(bufnr)
-        end,
-        indicator = {
-          icon = '*',
-          style = 'icon',
-        },
-        buffer_close_icon = '[x]',
-        modified_icon = 'M',
-        close_icon = '[X]',
-        left_trunc_marker = '<',
-        right_trunc_marker = '>',
-        diagnostics = 'nvim_lsp',
-        color_icons = false,
-        show_buffer_icons = false,
-        show_buffer_close_icons = false,
-        show_close_icon = false,
-        separator_style = 'thick',
-      },
+      show_icons = false,
+      format = tabline_format,
     },
   },
 
   {
-    'nvim-tree/nvim-web-devicons',
-    lazy = true,
+    'nvim-mini/mini.icons',
+    lazy = false,
+    opts = {},
+    init = function()
+      package.preload['nvim-web-devicons'] = function()
+        require('mini.icons').mock_nvim_web_devicons()
+        return package.loaded['nvim-web-devicons']
+      end
+    end,
   },
 
   {
     'EdenEast/nightfox.nvim',
     lazy = false,
     priority = 1000, -- make sure to load this before all the other start plugins
-    opts = {},
+    opts = {
+      groups = {
+        all = {
+          BlinkPairsOrange = { fg = 'palette.orange' },
+          BlinkPairsPurple = { fg = 'palette.magenta' },
+          BlinkPairsBlue = { fg = 'palette.blue' },
+        },
+      },
+    },
     config = function(_, opts)
       require('nightfox').setup(opts)
 
