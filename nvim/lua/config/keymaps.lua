@@ -93,23 +93,35 @@ local function goto_buffer(index)
   end
 end
 
+-- Better up/down movement on wrapped lines (keep physical line step in Visual Line mode V)
+map({ 'n', 'x' }, 'j', "v:count == 0 && mode(1) !=# 'V' ? 'gj' : 'j'", {
+  desc = 'Down',
+  expr = true,
+  silent = true,
+})
+map({ 'n', 'x' }, 'k', "v:count == 0 && mode(1) !=# 'V' ? 'gk' : 'k'", {
+  desc = 'Up',
+  expr = true,
+  silent = true,
+})
+
 -- tabline / buffers
 map('n', '<M-p>', function()
   if focus_edit_win() then
     vim.cmd.bprevious()
   end
-end)
+end, { desc = 'Previous buffer' })
 map('n', '<M-n>', function()
   if focus_edit_win() then
     vim.cmd.bnext()
   end
-end)
-map('n', '<M-d>', bufdelete)
+end, { desc = 'Next buffer' })
+map('n', '<M-d>', bufdelete, { desc = 'Delete buffer' })
 for i = 1, 9 do
   map('n', '<M-' .. i .. '>', function()
     goto_buffer(i)
-  end)
+  end, { desc = 'Go to buffer ' .. i })
 end
 
 -- explorer
-map('n', '<M-e>', '<cmd>Lexplore<cr>')
+map('n', '<M-e>', '<cmd>Lexplore<cr>', { desc = 'Toggle explorer' })

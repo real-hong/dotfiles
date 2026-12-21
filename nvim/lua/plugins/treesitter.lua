@@ -64,26 +64,26 @@ local function textobject_keymaps()
 
   -- move
   local moves = {
-    [']m'] = { move.goto_next_start, '@function.outer' },
-    [']M'] = { move.goto_next_end, '@function.outer' },
-    ['[m'] = { move.goto_previous_start, '@function.outer' },
-    ['[M'] = { move.goto_previous_end, '@function.outer' },
-    [']]'] = { move.goto_next_start, '@class.outer' },
-    [']['] = { move.goto_next_end, '@class.outer' },
-    ['[['] = { move.goto_previous_start, '@class.outer' },
-    ['[]'] = { move.goto_previous_end, '@class.outer' },
+    [']m'] = { move.goto_next_start, '@function.outer', 'Next function start' },
+    [']M'] = { move.goto_next_end, '@function.outer', 'Next function end' },
+    ['[m'] = { move.goto_previous_start, '@function.outer', 'Previous function start' },
+    ['[M'] = { move.goto_previous_end, '@function.outer', 'Previous function end' },
+    [']]'] = { move.goto_next_start, '@class.outer', 'Next class start' },
+    [']['] = { move.goto_next_end, '@class.outer', 'Next class end' },
+    ['[['] = { move.goto_previous_start, '@class.outer', 'Previous class start' },
+    ['[]'] = { move.goto_previous_end, '@class.outer', 'Previous class end' },
   }
   for lhs, spec in pairs(moves) do
     map({ 'n', 'x', 'o' }, lhs, function()
       spec[1](spec[2], 'textobjects')
-    end, { desc = 'Move to ' .. spec[2] })
+    end, { desc = spec[3] })
   end
 
   -- swap
-  map('n', '<leader>a', function()
+  map('n', '<leader>sa', function()
     swap.swap_next('@parameter.inner')
   end, { desc = 'Swap with next parameter' })
-  map('n', '<leader>A', function()
+  map('n', '<leader>sA', function()
     swap.swap_previous('@parameter.inner')
   end, { desc = 'Swap with previous parameter' })
 end

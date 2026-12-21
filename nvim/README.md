@@ -37,32 +37,63 @@ This is my Neovim configurations
 
 ## Key Bindings
 
-| Key         | Action                                    |
-| ----------- | ----------------------------------------- |
-| Meta + e    | Toggle file explorer                      |
-| Meta + f    | Format code                               |
-| Meta + n    | Goto next tab                             |
-| Meta + p    | Goto previous tab                         |
-| Meta + d    | Close current tab                         |
-| Ctrl + ]    | Go to definition                          |
-| Ctrl + T    | Go to previous                            |
-| K           | Hover                                     |
-| grn         | Rename                                    |
-| gra         | Code action                               |
-| grr         | References                                |
-| gri         | Implementation                            |
-| Leader + xx | Show all diagnostic messages              |
-| Leader + ff | Search files                              |
-| Leader + fg | Live grep                                 |
-| Leader + fb | Search buffer                             |
-| Leader + tb | Blame current line                        |
-| Leader + ti | Toggle inlay hints                        |
-| af / if     | Select function (outer / inner)           |
-| ac / ic     | Select class (outer / inner)              |
-| aa / ia     | Select parameter (outer / inner)          |
-| ]m / [m     | Next / previous function start            |
-| ]M / [M     | Next / previous function end              |
-| ]] / [[     | Next / previous class start               |
-| ][ / []     | Next / previous class end                 |
-| Leader + a  | Swap parameter with next                  |
-| Leader + A  | Swap parameter with previous              |
+`Leader` is `Space`, `LocalLeader` is `\`.
+
+| Key              | Action                                         |
+| ---------------- | ---------------------------------------------- |
+| Meta + e         | Toggle file explorer                           |
+| Meta + f         | Format code (buffer or visual selection)       |
+| Meta + n         | Goto next buffer                               |
+| Meta + p         | Goto previous buffer                           |
+| Meta + 1..9      | Goto buffer 1..9                               |
+| Meta + d         | Delete current buffer                          |
+| s                | Flash jump (`n`, `x`, `o`)                     |
+| S                | Flash Treesitter (`n`, `o`)                    |
+| r                | Remote Flash (`o`)                             |
+| R                | Flash Treesitter search (`o`, `x`)             |
+| Ctrl + S         | Toggle Flash search (`c`) / Signature help (`i`, `s`) |
+| gd / Ctrl + ]    | Go to definition                               |
+| Ctrl + T         | Go to previous                                 |
+| K                | Hover                                          |
+| grn              | Rename                                         |
+| gra              | Code action                                    |
+| grr              | References                                     |
+| gri              | Implementation                                 |
+| grt              | Type definition                                |
+| grx              | Run CodeLens                                   |
+| gO               | Document symbols (loclist)                     |
+| ]d / [d          | Next / previous diagnostic (with float)        |
+| Leader + xx      | Show workspace diagnostics (Trouble)           |
+| Leader + xX      | Show buffer diagnostics (Trouble)              |
+| Leader + xL      | Location list (Trouble)                        |
+| Leader + xQ      | Quickfix list (Trouble)                        |
+| Leader + cs      | Symbols (Trouble)                              |
+| Leader + cl      | LSP definitions / references (Trouble)         |
+| Leader + ff      | Find files                                     |
+| Leader + fg      | Live grep                                      |
+| Leader + fb      | Buffers                                        |
+| Leader + fo      | Recent files                                   |
+| Leader + fr      | Resume last search                             |
+| Leader + fs      | Document symbols (fzf)                         |
+| Leader + fh      | Help pages                                     |
+| Leader + fk      | Search keymaps                                 |
+| ]c / [c          | Next / previous git hunk                       |
+| Leader + hs / hr | Stage / reset git hunk                         |
+| Leader + hS / hR | Stage / reset git buffer                       |
+| Leader + hp / hi | Preview git hunk (float / inline)              |
+| Leader + hb      | Blame current line (full)                      |
+| Leader + hd / hD | Diff against index / last commit               |
+| Leader + hq / hQ | Buffer / all git hunks to quickfix             |
+| Leader + tb      | Toggle current line blame                      |
+| Leader + tw      | Toggle word diff                               |
+| Leader + ti      | Toggle inlay hints                             |
+| af / if          | Select function (outer / inner)                |
+| ac / ic          | Select class (outer / inner)                   |
+| aa / ia          | Select parameter (outer / inner)               |
+| ih               | Select git hunk                                |
+| ]m / [m          | Next / previous function start                 |
+| ]M / [M          | Next / previous function end                   |
+| ]] / [[          | Next / previous class start                    |
+| ][ / []          | Next / previous class end                      |
+| Leader + sa      | Swap parameter with next                       |
+| Leader + sA      | Swap parameter with previous                   |

@@ -1,3 +1,7 @@
+-- Leader keys must be set before lazy.nvim loads
+vim.g.mapleader = ' '
+vim.g.maplocalleader = '\\'
+
 -- https://neovim.io/doc/user/options.html
 vim.o.number = true
 vim.o.termguicolors = true
