@@ -21,7 +21,7 @@ This is my Neovim configurations
   * nvim-treesitter: [nvim-treesitter](https://github.com/nvim-treesitter/nvim-treesitter)
   * nvim-treesitter-textobjects: [nvim-treesitter-textobjects](https://github.com/nvim-treesitter/nvim-treesitter-textobjects)
   * nvim-surround: [nvim-surround](https://github.com/kylechui/nvim-surround)
-* Fuzzy Finder and File Explorer: [snacks.nvim](https://github.com/folke/snacks.nvim)
+* Fuzzy Finder: [fzf-lua](https://github.com/ibhagwan/fzf-lua)
 * Bars and Lines:
   * Statusline: [lualine.nvim](https://github.com/nvim-lualine/lualine.nvim)
   * Tabline: [mini.tabline](https://github.com/nvim-mini/mini.tabline)
@@ -39,7 +39,7 @@ This is my Neovim configurations
 
 | Key         | Action                                    |
 | ----------- | ----------------------------------------- |
-| Meta + e    | Toggle Snacks explorer                    |
+| Meta + e    | Toggle file explorer                      |
 | Meta + f    | Format code                               |
 | Meta + n    | Goto next tab                             |
 | Meta + p    | Goto previous tab                         |

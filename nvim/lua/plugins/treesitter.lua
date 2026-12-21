@@ -12,7 +12,6 @@ local parsers = {
   'markdown',
   'markdown_inline',
   'html', -- render-markdown: inline HTML
-  'regex', -- snacks picker: regex highlighting
   'gitignore',
   'gitcommit',
   'diff',

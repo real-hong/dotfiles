@@ -7,66 +7,56 @@ return {
   },
 
   {
-    'folke/snacks.nvim',
-    priority = 1000,
-    lazy = false,
-    ---@type snacks.Config
-    opts = {
-      explorer = {
-        replace_netrw = true,
-      },
-      picker = {
-        icons = {
-          git = {
-            enabled = true,
-            staged = '+',
-            added = '+',
-            modified = '~',
-            deleted = '-',
-            renamed = '~',
-            copied = '~',
-            unmerged = '-',
-            untracked = '?',
-            ignored = '!',
-          },
-          diagnostics = {
-            Error = 'E ',
-            Warn = 'W ',
-            Info = 'I ',
-            Hint = 'H ',
-          },
+    'ibhagwan/fzf-lua',
+    event = 'VeryLazy',
+    cmd = 'FzfLua',
+    opts = function()
+      local cpus = #((vim.uv or vim.loop).cpu_info() or {})
+      -- Cap fd at 24 threads to avoid Linux VFS spinlock contention; unleash all threads for rg
+      local fd_threads = math.max(1, math.min(cpus > 0 and cpus or 8, 24))
+      local rg_threads = math.max(1, cpus > 0 and cpus or 8)
+
+      return {
+        'max-perf',
+        ui_select = {},
+        files = {
+          fd_opts = string.format(
+            '--threads=%d --color=never --type f --type l --exclude .git --exclude .jj',
+            fd_threads
+          ),
+          rg_opts = string.format(
+            '--threads=%d --color=never --files -g "!.git" -g "!.jj"',
+            rg_threads
+          ),
         },
-        sources = {
-          explorer = {
-            formatters = {
-              file = {
-                git_status_hl = false,
-              },
-            },
-          },
+        grep = {
+          rg_opts = string.format(
+            '--threads=%d --color=never --column --line-number --no-heading --smart-case --max-columns=4096 -e',
+            rg_threads
+          ),
         },
-      },
-    },
+      }
+    end,
     keys = {
       -- find
       {
         '<leader>fb',
         function()
-          Snacks.picker.buffers()
+          require('fzf-lua').buffers()
         end,
         desc = 'Buffers',
       },
       {
         '<leader>ff',
         function()
-          Snacks.picker.files()
+          require('fzf-lua').files()
         end,
         desc = 'Find Files',
       },
       {
         '<leader>fg',
         function()
-          Snacks.picker.grep()
+          require('fzf-lua').live_grep_native()
         end,
         desc = 'Grep',
       },
