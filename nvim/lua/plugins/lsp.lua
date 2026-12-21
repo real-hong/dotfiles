@@ -11,18 +11,8 @@ local diagnostic_config = {
 local server_configs = {
   clangd = {},
 
-  -- https://pyrefly.org/en/docs/IDE/
-  pyrefly = {
-    settings = {
-      python = {
-        analysis = {
-          inlayHints = {
-            callArgumentNames = 'all',
-          },
-        },
-      },
-    },
-  },
+  -- https://docs.astral.sh/ty/reference/editor-settings/
+  ty = {},
 
   -- https://docs.astral.sh/ruff/editors/setup/#neovim
   ruff = {
@@ -52,7 +42,7 @@ local server_configs = {
 
 local server_order = {
   'clangd',
-  'pyrefly',
+  'ty',
   'ruff',
   'rust_analyzer',
 }
