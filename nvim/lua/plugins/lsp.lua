@@ -9,7 +9,9 @@ local diagnostic_config = {
 }
 
 local server_configs = {
-  clangd = {},
+  clangd = {
+    filetypes = { 'c', 'cpp', 'objc', 'objcpp', 'cuda' },
+  },
 
   -- https://docs.astral.sh/ty/reference/editor-settings/
   ty = {},
@@ -21,6 +23,9 @@ local server_configs = {
         logLevel = 'error',
       },
     },
+    on_attach = function(client)
+      client.server_capabilities.hoverProvider = false
+    end,
   },
 
   -- https://rust-analyzer.github.io/book/configuration.html
@@ -40,30 +45,6 @@ local server_configs = {
   },
 }
 
-local server_order = {
-  'clangd',
-  'ty',
-  'ruff',
-  'rust_analyzer',
-}
-
-local function disable_ruff_hover(args)
-  local client = vim.lsp.get_client_by_id(args.data.client_id)
-  if client == nil then
-    return
-  end
-  if client.name == 'ruff' then
-    client.server_capabilities.hoverProvider = false
-  end
-end
-
-local function enable_inlay_hints(args)
-  local client = vim.lsp.get_client_by_id(args.data.client_id)
-  if client and client:supports_method('textDocument/inlayHint', args.buf) then
-    vim.lsp.inlay_hint.enable(true, { bufnr = args.buf })
-  end
-end
-
 return {
   {
     'neovim/nvim-lspconfig',
@@ -74,25 +55,13 @@ return {
         vim.lsp.config(server, opts)
       end
 
-      vim.api.nvim_create_autocmd('LspAttach', {
-        group = vim.api.nvim_create_augroup('lsp_attach_disable_ruff_hover', { clear = true }),
-        callback = disable_ruff_hover,
-        desc = 'LSP: Disable hover capability from Ruff',
-      })
-
-      vim.api.nvim_create_autocmd('LspAttach', {
-        group = vim.api.nvim_create_augroup('lsp_attach_inlay_hints', { clear = true }),
-        callback = enable_inlay_hints,
-        desc = 'LSP: Enable inlay hints',
-      })
+      vim.lsp.inlay_hint.enable(true)
 
       vim.keymap.set('n', '<leader>ti', function()
         vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
       end, { desc = 'Toggle inlay hints' })
 
-      for _, server in ipairs(server_order) do
-        vim.lsp.enable(server)
-      end
+      vim.lsp.enable({ 'clangd', 'ty', 'ruff', 'rust_analyzer' })
     end,
   },
 
@@ -113,7 +82,15 @@ return {
         ['<S-Tab>'] = { 'select_prev', 'snippet_backward', 'fallback' },
       },
 
-      completion = { documentation = { auto_show = false } },
+      completion = {
+        list = {
+          selection = {
+            preselect = false,
+            auto_insert = true,
+          },
+        },
+        documentation = { auto_show = false },
+      },
 
       sources = { default = { 'lsp', 'path', 'buffer' } },
 

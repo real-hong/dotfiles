@@ -30,6 +30,7 @@ This is my Neovim configurations
 * Motion: [flash.nvim](https://github.com/folke/flash.nvim)
 * Editing Support:
   * nvim-autopairs: [nvim-autopairs](https://github.com/windwp/nvim-autopairs)
+  * render-markdown.nvim: [render-markdown.nvim](https://github.com/MeanderingProgrammer/render-markdown.nvim)
 * Formatting:
   * Format Runner: [conform.nvim](https://github.com/stevearc/conform.nvim)
 * Colorscheme: [nightfox.nvim](https://github.com/EdenEast/nightfox.nvim)
