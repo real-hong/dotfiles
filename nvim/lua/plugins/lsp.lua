@@ -255,7 +255,7 @@ return {
         bash = { 'shfmt' },
         fish = { 'fish_indent' },
 
-        cmake = { 'cmake_format' },
+        cmake = { 'gersemi' },
       },
     },
   },
