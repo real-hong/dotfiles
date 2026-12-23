@@ -7,6 +7,7 @@ Displays:
   3. Git branch (with dirty indicator)
   4. Used context (progress bar, percentage, tokens)
   5. 5-hour quota limit (remaining percentage and reset countdown)
+  6. Weekly quota limit (remaining percentage and reset countdown)
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ import subprocess
 import sys
 import tempfile
 import unicodedata
-from typing import Any
+from typing import Any, TypeGuard
 
 _USE_COLOR = not (bool(os.environ.get("NO_COLOR")) or os.environ.get("TERM") == "dumb")
 
@@ -50,8 +51,12 @@ ANSI_RE = re.compile(r"\x1b\[[0-9;]*m")
 CTRL_RE = re.compile(r"[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]+")
 CAMEL_BOUNDARY_RE = re.compile(r"([a-z0-9])([A-Z])")
 ALPHA_NUM_BOUNDARY_RE = re.compile(r"([a-zA-Z]{2,})([0-9]+[a-zA-Z]*)")
+DIGIT_ALPHA_DIGIT_RE = re.compile(r"([0-9][a-zA-Z])([0-9])")
 TOKEN_SPLIT_RE = re.compile(r"[^a-z0-9]+")
-DURATION_TOKEN_RE = re.compile(r"^(\d+)(h|hr|hrs|hour|hours|d|day|days|w|wk|wks|week|weeks|mo|month|months)$")
+DURATION_SPAN_RE = re.compile(
+    r"(?<![a-z0-9])(\d+)[-_ ]*(h|hr|hrs|hour|hours|d|day|days|w|wk|wks|week|weeks|mo|month|months)(?![a-z0-9])"
+)
+THIRD_PARTY_BUCKET_TOKENS: frozenset[str] = frozenset({"3p", "thirdparty"})
 
 MODEL_FAMILIES: dict[str, frozenset[str]] = {
     "gemini": frozenset({
@@ -148,7 +153,7 @@ GIT_ENV_SCRUB: frozenset[str] = frozenset({
 })
 
 
-def is_num(val: Any) -> bool:
+def is_num(val: Any) -> TypeGuard[int | float]:
     if isinstance(val, bool) or not isinstance(val, (int, float)):
         return False
     try:
@@ -161,10 +166,15 @@ def sanitize_text(s: str) -> str:
     return unicodedata.normalize("NFC", CTRL_RE.sub("", s))
 
 
-def _tokenize_identifier(s: str) -> set[str]:
+def _normalize_identifier(s: str) -> str:
     split_camel = CAMEL_BOUNDARY_RE.sub(r"\1_\2", s)
     split_alnum = ALPHA_NUM_BOUNDARY_RE.sub(r"\1_\2", split_camel)
-    return set(filter(None, TOKEN_SPLIT_RE.split(split_alnum.lower())))
+    split_adj = DIGIT_ALPHA_DIGIT_RE.sub(r"\1_\2", split_alnum)
+    return split_adj.lower()
+
+
+def _tokenize_identifier(s: str) -> set[str]:
+    return set(filter(None, TOKEN_SPLIT_RE.split(_normalize_identifier(s))))
 
 
 def _is_regional_indicator(cp: int) -> bool:
@@ -326,7 +336,7 @@ def fmt_tokens(n: float | int, *, binary_mib: bool = False) -> str:
 def fmt_duration(seconds: float | int | None) -> str:
     if not is_num(seconds):
         return ""
-    sec = int(seconds)  # type: ignore[arg-type]
+    sec = int(seconds)
     if sec <= 0:
         return ""
     if sec < 60:
@@ -749,80 +759,103 @@ def _detect_families(tokens: set[str]) -> frozenset[str]:
     )
 
 
-def classify_quota_window(bucket_id: str, reset_sec: int | None) -> tuple[str, int]:
-    """Return (display_label, 5h_window_rank) for a quota bucket."""
-    tokens = _tokenize_identifier(bucket_id)
-    key_l = bucket_id.lower()
+def _classify_duration_pair(num: int, unit: str) -> str:
+    if unit.startswith("h"):
+        if num == 5:
+            return "5h"
+        if num == 24:
+            return "1d"
+        if num == 168:
+            return "wk"
+        return f"{num}h" if num < 100 else "qt"
+    if unit.startswith("d"):
+        if num == 1:
+            return "1d"
+        if num == 7:
+            return "wk"
+        if num in (28, 30, 31):
+            return "mo"
+        return f"{num}d" if num < 100 else "mo"
+    if unit.startswith("w"):
+        return "wk" if num == 1 else f"{num}w"
+    if unit.startswith("m"):
+        return "mo" if num == 1 else f"{num}mo"
+    return "qt"
 
-    # 1. Explicit 5-hour designators (including camelCase like gemini5h)
-    if (
-        tokens & {"5h", "5hr", "5hrs", "5hour", "5hours"}
-        or re.search(
-            r"(?<![0-9])(?:5[-_ ]?h(?:(?:ou)?r)?s?|five[-_ ]?h(?:(?:ou)?r)?s?)(?![a-z0-9])",
-            key_l,
-        )
-    ):
+
+def classify_quota_window(
+    bucket_id: str,
+    reset_sec: int | None,
+    window_hint: str = "",
+) -> tuple[str, int]:
+    """Return (display_label, confidence_rank) for a quota bucket."""
+    source = f"{window_hint} {bucket_id}".strip() if window_hint else bucket_id
+    norm = _normalize_identifier(source)
+    tokens = set(filter(None, TOKEN_SPLIT_RE.split(norm)))
+
+    # 1. Word-number duration phrases (e.g. five-hour, seven-day, one-week)
+    if re.search(r"(?<![a-z0-9])five[-_ ]*h(?:(?:ou)?r)?s?(?![a-z0-9])", norm):
         return "5h", 3
+    if re.search(
+        r"(?<![a-z0-9])(?:seven[-_ ]*d(?:ay)?s?|one[-_ ]*w(?:(?:ee)?k)?s?)(?![a-z0-9])",
+        norm,
+    ):
+        return "wk", 3
+    if re.search(r"(?<![a-z0-9])one[-_ ]*d(?:ay)?s?(?![a-z0-9])", norm):
+        return "1d", 3
+    if re.search(r"(?<![a-z0-9])one[-_ ]*mo(?:nth)?s?(?![a-z0-9])", norm):
+        return "mo", 3
 
-    # 2. Explicit multi-day / daily period keywords (before generic "rolling"/"session")
-    if tokens & {"month", "monthly", "30d", "1mo"}:
-        return "mo", 0
-    if tokens & {"week", "weekly", "7d", "1w", "1wk"}:
-        return "wk", 0
-    if tokens & {"day", "daily", "24h", "1d"}:
-        return "1d", 0
+    # 2. Explicit numeric durations (e.g. 5h, 5-hour, 7d, 7_days, 1w, 168h, 14-day)
+    span_labels = [
+        _classify_duration_pair(int(m.group(1)), m.group(2))
+        for m in DURATION_SPAN_RE.finditer(norm)
+    ]
+    if span_labels:
+        for preferred in ("5h", "wk", "1d", "mo"):
+            if preferred in span_labels:
+                return preferred, 3
+        return span_labels[0], 3
 
-    # 3. Other explicit <N>h / <N>d / <N>w duration tokens (e.g. 1h, 12h, 14d)
-    for tok in sorted(tokens):
-        m = DURATION_TOKEN_RE.match(tok)
-        if not m:
-            continue
-        num = int(m.group(1))
-        unit = m.group(2)
-        if unit.startswith("h"):
-            if num == 5:
-                return "5h", 3
-            if num == 24:
-                return "1d", 0
-            return (f"{num}h" if num < 100 else "qt"), 0
-        if unit.startswith("d"):
-            if num == 1:
-                return "1d", 0
-            if num == 7:
-                return "wk", 0
-            if num in (28, 30, 31):
-                return "mo", 0
-            return (f"{num}d" if num < 100 else "mo"), 0
-        if unit.startswith("w"):
-            return ("wk" if num == 1 else f"{num}w"), 0
-        if unit.startswith("m"):
-            return ("mo" if num == 1 else f"{num}mo"), 0
+    # 3. Explicit period keywords (before generic "rolling"/"session")
+    if tokens & {"month", "months", "monthly"}:
+        return "mo", 3
+    if tokens & {"week", "weeks", "weekly"}:
+        return "wk", 3
+    if tokens & {"day", "days", "daily"}:
+        return "1d", 3
 
     # 4. Long reset countdowns (> 6h) cannot be a 5-hour window
     if reset_sec is not None and reset_sec > 21_600:
         if reset_sec <= 129_600:  # <= 36 hours
-            return "1d", 0
+            return "1d", 2
         if reset_sec <= 777_600:  # <= 9 days
-            return "wk", 0
-        return "mo", 0
+            return "wk", 2
+        return "mo", 2
 
-    # 5. Short rolling / session keywords or <= 6h countdown
+    # 5. Short rolling / session keywords or positive <= 6h countdown
     if tokens & {"rolling", "session", "short"}:
-        return "5h", 3
-    if reset_sec is not None:
         return "5h", 2
+    if reset_sec is not None and reset_sec > 0:
+        return "5h", 1
 
-    return "qt", 1
+    return "qt", 0
 
 
-def select_5h_quota(data: dict[str, Any]) -> tuple[str, dict[str, Any], str, int | None] | None:
+def select_quota(
+    data: dict[str, Any],
+    target_window: str = "5h",
+) -> tuple[str, dict[str, Any], str, int | None] | None:
     quota = data.get("quota")
     if not isinstance(quota, dict) or not quota:
         return None
 
-    model = data.get("model") if isinstance(data.get("model"), dict) else {}
-    m_id = model.get("id") if isinstance(model.get("id"), str) else ""
-    m_name = model.get("display_name") if isinstance(model.get("display_name"), str) else ""
+    raw_model = data.get("model")
+    model = raw_model if isinstance(raw_model, dict) else {}
+    raw_m_id = model.get("id")
+    raw_m_name = model.get("display_name")
+    m_id = raw_m_id if isinstance(raw_m_id, str) else ""
+    m_name = raw_m_name if isinstance(raw_m_name, str) else ""
     model_tokens = _tokenize_identifier(f"{m_id} {m_name}")
 
     active_families = _detect_families(model_tokens)
@@ -830,7 +863,7 @@ def select_5h_quota(data: dict[str, Any]) -> tuple[str, dict[str, Any], str, int
     active_tier_set = set(active_tiers)
 
     candidates: list[
-        tuple[tuple[int, int, int, int, int, float], str, dict[str, Any], str, int | None]
+        tuple[tuple[int, int, int, int, float], str, dict[str, Any], str, int | None]
     ] = []
 
     for bucket_id, entry in quota.items():
@@ -843,8 +876,16 @@ def select_5h_quota(data: dict[str, Any]) -> tuple[str, dict[str, Any], str, int
 
         bucket_tokens = _tokenize_identifier(bucket_id)
         bucket_families = _detect_families(bucket_tokens)
+        is_3p_bucket = bool(bucket_tokens & THIRD_PARTY_BUCKET_TOKENS) or (
+            "third" in bucket_tokens and "party" in bucket_tokens
+        )
 
-        if active_families and bucket_families:
+        if is_3p_bucket and not bucket_families:
+            if "gemini" in active_families and not (active_families - {"gemini"}):
+                # 1P Gemini models never draw from third-party (3p) quota pools
+                continue
+            family_match = 1 if (active_families or model_tokens) else 0
+        elif active_families and bucket_families:
             if not (active_families & bucket_families):
                 # Never display an unrelated model family's quota
                 continue
@@ -854,6 +895,13 @@ def select_5h_quota(data: dict[str, Any]) -> tuple[str, dict[str, Any], str, int
             continue
         else:
             family_match = 0
+
+        reset_sec = parse_reset_seconds(entry)
+        raw_window = entry.get("window")
+        window_hint = raw_window if isinstance(raw_window, str) else ""
+        label, window_rank = classify_quota_window(bucket_id, reset_sec, window_hint)
+        if label != target_window:
+            continue
 
         bucket_tiers = {t for t in MODEL_TIERS if t in bucket_tokens}
         if not bucket_tiers:
@@ -876,15 +924,11 @@ def select_5h_quota(data: dict[str, Any]) -> tuple[str, dict[str, Any], str, int
                 tier_rank = 10 + priority
 
         tier_valid = 1 if tier_rank >= 0 else 0
-        reset_sec = parse_reset_seconds(entry)
-        label, window_rank = classify_quota_window(bucket_id, reset_sec)
-        is_5h = 1 if label == "5h" else 0
 
         # Prefer lower remaining fraction as a tie-breaker; buckets without a fraction rank behind percentage buckets
         constraint_tie = -float(rem_frac) if is_num(rem_frac) else -2.0
 
         rank = (
-            is_5h,
             tier_valid,
             family_match,
             tier_rank,
@@ -901,6 +945,14 @@ def select_5h_quota(data: dict[str, Any]) -> tuple[str, dict[str, Any], str, int
     return best_key, best_entry, best_label, best_reset
 
 
+def select_5h_quota(data: dict[str, Any]) -> tuple[str, dict[str, Any], str, int | None] | None:
+    return select_quota(data, "5h")
+
+
+def select_weekly_quota(data: dict[str, Any]) -> tuple[str, dict[str, Any], str, int | None] | None:
+    return select_quota(data, "wk")
+
+
 def _fmt_quota_amount(amount: float) -> str:
     clamped = max(0.0, amount)
     if 0 < clamped < 0.05:
@@ -912,10 +964,15 @@ def _fmt_quota_amount(amount: float) -> str:
     return f"{clamped:.1f}".rstrip("0").rstrip(".")
 
 
-def format_quota(data: dict[str, Any], *, include_reset: bool = True) -> str:
-    selected = select_5h_quota(data)
+def format_quota(
+    data: dict[str, Any],
+    window: str = "5h",
+    *,
+    include_reset: bool = True,
+) -> str:
+    selected = select_quota(data, window)
     if selected is None:
-        return f"{GRAY}5h --{RESET}"
+        return f"{GRAY}{window} --{RESET}"
 
     _, entry, label, reset_sec = selected
     rem_frac = entry.get("remaining_fraction")
@@ -942,6 +999,10 @@ def format_quota(data: dict[str, Any], *, include_reset: bool = True) -> str:
 
     reset_part = f" {GRAY}({reset_str}){RESET}" if reset_str else ""
     return f"{GRAY}{label} {val_str}{reset_part}"
+
+
+def format_weekly_quota(data: dict[str, Any], *, include_reset: bool = True) -> str:
+    return format_quota(data, "wk", include_reset=include_reset)
 
 
 def _prepare_secure_debug_dir() -> str | None:
@@ -1001,24 +1062,33 @@ def _write_debug_payload(raw: str) -> None:
 
 def _render_right_lines(data: dict[str, Any], cols: int, bar_width: int) -> list[str]:
     ctx_full = format_context(data, bar_width=bar_width, include_tokens=True)
-    quota_full = format_quota(data, include_reset=True)
-    joined = SEP.join([ctx_full, quota_full])
+    quota_5h_full = format_quota(data, "5h", include_reset=True)
+    quota_wk_full = format_weekly_quota(data, include_reset=True)
+    joined = SEP.join([ctx_full, quota_5h_full, quota_wk_full])
     if visible_len(joined) <= cols:
         return [joined]
 
     ctx_compact = format_context(data, bar_width=min(bar_width, 6), include_tokens=False)
-    joined_no_tok = SEP.join([ctx_compact, quota_full])
+    joined_no_tok = SEP.join([ctx_compact, quota_5h_full, quota_wk_full])
     if visible_len(joined_no_tok) <= cols:
         return [joined_no_tok]
 
-    quota_compact = format_quota(data, include_reset=False)
-    joined_compact = SEP.join([ctx_compact, quota_compact])
+    quota_5h_compact = format_quota(data, "5h", include_reset=False)
+    quota_wk_compact = format_weekly_quota(data, include_reset=False)
+    joined_compact = SEP.join([ctx_compact, quota_5h_compact, quota_wk_compact])
     if visible_len(joined_compact) <= cols:
         return [joined_compact]
 
-    # Stack context and quota on separate lines, capping each to cols
+    # Stack context above combined quotas when both fit within cols
+    quotas_full = SEP.join([quota_5h_full, quota_wk_full])
+    quotas_compact = SEP.join([quota_5h_compact, quota_wk_compact])
+    quotas_line = quotas_full if visible_len(quotas_full) <= cols else quotas_compact
+    if visible_len(ctx_compact) <= cols and visible_len(quotas_line) <= cols:
+        return [ctx_compact, quotas_line]
+
+    # Ultra-narrow fallback: stack context, 5h quota, and weekly quota on separate lines
     lines: list[str] = []
-    for seg in (ctx_compact, quota_compact):
+    for seg in (ctx_compact, quota_5h_compact, quota_wk_compact):
         if visible_len(seg) <= cols:
             lines.append(seg)
         else:
@@ -1068,10 +1138,11 @@ def main() -> int:
         git_seg = _render_git(git_branch, git_dirty, max_len=min(cols, 18 if narrow else 28))
 
         ctx_seg = format_context(data, bar_width=bar_width)
-        quota_seg = format_quota(data)
+        quota_5h_seg = format_quota(data, "5h")
+        quota_wk_seg = format_weekly_quota(data)
 
         left_parts = [model_seg, dir_seg] + ([git_seg] if git_seg else [])
-        single_line = SEP.join(left_parts + [ctx_seg, quota_seg])
+        single_line = SEP.join(left_parts + [ctx_seg, quota_5h_seg, quota_wk_seg])
 
         out_lines: list[str]
         if visible_len(single_line) <= cols:
